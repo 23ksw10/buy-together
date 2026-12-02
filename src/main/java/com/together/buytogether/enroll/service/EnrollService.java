@@ -20,7 +20,6 @@ import com.together.buytogether.enroll.dto.response.JoinEnrollResponseDTO;
 import com.together.buytogether.enroll.dto.response.RecentEnrollInfoDto;
 import com.together.buytogether.member.domain.Member;
 import com.together.buytogether.product.domain.Product;
-import com.together.buytogether.sse.service.StockAlertService;
 
 @Service
 public class EnrollService {
@@ -28,17 +27,13 @@ public class EnrollService {
 	private final CommonProductService commonProductService;
 	private final EnrollRepository enrollRepository;
 
-	private final StockAlertService stockAlertService; // 추가
-
 	public EnrollService(
 		CommonMemberService commonMemberService,
 		CommonProductService commonProductService,
-		EnrollRepository enrollRepository,
-		StockAlertService stockAlertService) {
+		EnrollRepository enrollRepository) {
 		this.commonMemberService = commonMemberService;
 		this.commonProductService = commonProductService;
 		this.enrollRepository = enrollRepository;
-		this.stockAlertService = stockAlertService;
 	}
 
 	@Transactional(timeout = LOCKED_TX_TIMEOUT_SECONDS)
@@ -49,7 +44,6 @@ public class EnrollService {
 			throw new CustomException(ErrorCode.ENROLL_ALREADY_DONE);
 		}
 		product.increaseSoldQuantity(joinEnrollDTO.quantity());
-		stockAlertService.checkAndNotifyLowStock(product);
 		Enroll savedEnroll = saveUniqueEnroll(new Enroll(member, product, joinEnrollDTO.quantity()));
 		return ResponseDTO.successResult(JoinEnrollResponseDTO.builder()
 			.productId(product.getProductId())

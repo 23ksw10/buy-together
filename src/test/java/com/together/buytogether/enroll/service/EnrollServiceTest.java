@@ -28,7 +28,6 @@ import com.together.buytogether.enroll.domain.EnrollRepository;
 import com.together.buytogether.enroll.dto.request.JoinEnrollDTO;
 import com.together.buytogether.member.domain.Member;
 import com.together.buytogether.product.domain.Product;
-import com.together.buytogether.sse.service.StockAlertService;
 
 @ExtendWith(MockitoExtension.class)
 public class EnrollServiceTest {
@@ -43,8 +42,6 @@ public class EnrollServiceTest {
 	private CommonProductService commonProductService;
 	@Mock
 	private EnrollRepository enrollRepository;
-	@Mock
-	private StockAlertService stockAlertService;
 	@InjectMocks
 	private EnrollService enrollService;
 
