@@ -29,23 +29,6 @@ public class EnrollFacade {
 			() -> enrollService.joinBuying(memberId, joinEnrollDTO));
 	}
 
-	public void optimisticJoinBuying(Long memberId, JoinEnrollDTO joinEnrollDTO) throws InterruptedException {
-		int retryCount = 0;
-		while (true) {
-			try {
-				enrollService.joinBuying(memberId, joinEnrollDTO);
-				break;
-			} catch (Exception e) {
-				Thread.sleep(50);
-			} finally {
-				retryCount++;
-				if (retryCount > 10) {
-					throw new RuntimeException("실패");
-				}
-			}
-		}
-	}
-
 	public ResponseDTO<String> cancelBuying(Long memberId, Long enrollId) {
 		// 락 키는 실제로 수정될 상품에서 얻는다. 참여의 상품은 바뀌지 않으므로 락 밖에서 조회해도 안전하다.
 		Long productId = enrollService.getEnrolledProductId(enrollId);
