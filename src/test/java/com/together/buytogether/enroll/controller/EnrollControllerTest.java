@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
@@ -63,6 +64,22 @@ public class EnrollControllerTest {
 		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
 		given(enrollFacade.joinBuying(any(Long.class), any(JoinEnrollDTO.class)))
 			.willThrow(new CustomException(ErrorCode.LOCK_ACQUISITION_FAILED));
+
+		mockMvc.perform(post("/enrolls")
+				.content(objectMapper.writeValueAsString(joinEnrollDTO))
+				.contentType(MediaType.APPLICATION_JSON)
+				.session(mockSession))
+			.andExpect(status().isServiceUnavailable())
+			.andExpect(jsonPath("$.message").value(ErrorCode.LOCK_ACQUISITION_FAILED.getMessage()))
+			.andDo(log());
+	}
+
+	@Test
+	@DisplayName("DB 락 대기가 상한을 넘으면 락 획득 실패와 같은 503과 재시도 안내 메시지로 응답한다")
+	void joinBuyingReturns503WhenDatabaseLockWaitTimesOut() throws Exception {
+		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
+		given(enrollFacade.joinBuying(any(Long.class), any(JoinEnrollDTO.class)))
+			.willThrow(new PessimisticLockingFailureException("Lock wait timeout exceeded"));
 
 		mockMvc.perform(post("/enrolls")
 				.content(objectMapper.writeValueAsString(joinEnrollDTO))

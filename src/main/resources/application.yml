@@ -4,6 +4,8 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3308/bt?useSSL=false&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true}
     username: ${SPRING_DATASOURCE_USERNAME:root}
     password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      connection-init-sql: SET SESSION innodb_lock_wait_timeout = 3
   jpa:
     hibernate:
       ddl-auto: update
