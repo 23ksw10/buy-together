@@ -5,5 +5,5 @@ public class LockNumberConstants {
 
 	public static final long LOCK_WAIT_MILLI_SECOND = LOCK_WAIT_SECONDS * 1000L;
 
-	public static final int LOCKED_TX_TIMEOUT_SECONDS = LOCK_WAIT_SECONDS;
+	public static final int LOCKED_TX_TIMEOUT_SECONDS = LOCK_WAIT_SECONDS * 2;
 }
