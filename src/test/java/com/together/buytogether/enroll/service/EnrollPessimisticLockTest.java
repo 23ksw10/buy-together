@@ -1,5 +1,6 @@
 package com.together.buytogether.enroll.service;
 
+import static com.google.common.util.concurrent.Uninterruptibles.awaitUninterruptibly;
 import static com.together.buytogether.common.lock.LockNumberConstants.*;
 import static com.together.buytogether.enroll.domain.JoinEnrollDTOFixture.*;
 import static com.together.buytogether.member.domain.MemberFixture.*;
@@ -79,7 +80,7 @@ class EnrollPessimisticLockTest {
 
 		long startedAt;
 		Throwable thrown;
-		try (ProductLockHolder ignored = ProductLockHolder.hold(transactionTemplate, jdbcTemplate, productId)) {
+		try (ProductLockHolder ignored = new ProductLockHolder(productId)) {
 			startedAt = System.currentTimeMillis();
 			thrown = catchThrowable(() -> enrollFacade.joinBuying(waitingBuyer.getMemberId(), request));
 		}
@@ -107,7 +108,7 @@ class EnrollPessimisticLockTest {
 		ExecutorService executorService = Executors.newFixedThreadPool(2);
 
 		List<Future<String>> futures = new ArrayList<>();
-		try (ProductLockHolder ignored = ProductLockHolder.hold(transactionTemplate, jdbcTemplate, productId)) {
+		try (ProductLockHolder ignored = new ProductLockHolder(productId)) {
 			for (int i = 0; i < 2; i++) {
 				futures.add(executorService.submit(() -> cancelOutcome(buyer.getMemberId(), enrollId)));
 			}
@@ -151,36 +152,21 @@ class EnrollPessimisticLockTest {
 	}
 
 	// 다른 트랜잭션이 상품 행을 FOR UPDATE로 잡고 있는 상황을 만든다. close()하면 커밋해 락을 놓는다.
-	private static final class ProductLockHolder implements AutoCloseable {
+	private final class ProductLockHolder implements AutoCloseable {
 		private final CountDownLatch release = new CountDownLatch(1);
 		private final Thread thread;
 
-		private ProductLockHolder(TransactionTemplate transactionTemplate, JdbcTemplate jdbcTemplate, Long productId,
-			CountDownLatch locked) {
-			this.thread = new Thread(() -> transactionTemplate.executeWithoutResult(status -> {
+		private ProductLockHolder(Long productId) throws InterruptedException {
+			CountDownLatch locked = new CountDownLatch(1);
+			thread = new Thread(() -> transactionTemplate.executeWithoutResult(status -> {
 				jdbcTemplate.queryForObject("SELECT product_id FROM product WHERE product_id = ? FOR UPDATE",
 					Long.class, productId);
 				locked.countDown();
-				awaitRelease();
+				awaitUninterruptibly(release, LOCKED_TX_TIMEOUT_SECONDS * 2L, TimeUnit.SECONDS);
 			}));
-		}
-
-		static ProductLockHolder hold(TransactionTemplate transactionTemplate, JdbcTemplate jdbcTemplate,
-			Long productId) throws InterruptedException {
-			CountDownLatch locked = new CountDownLatch(1);
-			ProductLockHolder holder = new ProductLockHolder(transactionTemplate, jdbcTemplate, productId, locked);
-			holder.thread.start();
+			thread.start();
 			if (!locked.await(5, TimeUnit.SECONDS)) {
 				throw new AssertionError("상품 락을 잡지 못했다");
-			}
-			return holder;
-		}
-
-		private void awaitRelease() {
-			try {
-				release.await(LOCKED_TX_TIMEOUT_SECONDS * 2L, TimeUnit.SECONDS);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
 			}
 		}
 
