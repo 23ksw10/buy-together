@@ -44,6 +44,8 @@ public class EnrollService {
 			throw new CustomException(ErrorCode.ENROLL_ALREADY_DONE);
 		}
 		product.increaseSoldQuantity(joinEnrollDTO.quantity());
+		// 참여 INSERT의 FK 검사가 상품 행에 S 락을 걸기 전에 상품 UPDATE로 X 락을 먼저 잡아야 데드락이 나지 않는다
+		productRepository.flush();
 		Enroll savedEnroll = saveUniqueEnroll(new Enroll(member, product, joinEnrollDTO.quantity()));
 		return ResponseDTO.successResult(JoinEnrollResponseDTO.builder()
 			.productId(product.getProductId())
