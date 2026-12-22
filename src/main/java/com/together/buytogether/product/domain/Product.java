@@ -171,16 +171,20 @@ public class Product {
 	}
 
 	public void increaseSoldQuantity(Long quantity) {
+		validateJoinable(quantity);
+		soldQuantity += quantity;
+		if (soldQuantity.equals(maxQuantity)) {
+			status = ProductStatus.SOLD_OUT;
+		}
+	}
+
+	public void validateJoinable(Long quantity) {
 		validateJoinableStatus();
 		if (quantity <= 0) {
 			throw new CustomException(ErrorCode.INVALID_QUANTITY);
 		}
 		if (soldQuantity + quantity > maxQuantity) {
 			throw new CustomException(ErrorCode.PRODUCT_QUANTITY_EXCEEDED);
-		}
-		soldQuantity += quantity;
-		if (soldQuantity.equals(maxQuantity)) {
-			status = ProductStatus.SOLD_OUT;
 		}
 	}
 
