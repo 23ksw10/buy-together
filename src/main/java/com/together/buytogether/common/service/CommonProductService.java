@@ -14,8 +14,6 @@ public class CommonProductService {
 		this.productRepository = productRepository;
 	}
 
-	// @SingleFlightCacheable(cacheName = "SingleProduct", key = "#productId",
-	// 	redisTimeToLiveMillis = 20000, localTimeToLiveMillis = 10000, decisionForUpdate = 70)
 	@Transactional(readOnly = true)
 	public Product getProduct(Long productId) {
 		return productRepository.getByProductId(productId);
