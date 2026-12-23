@@ -13,15 +13,17 @@ import lombok.RequiredArgsConstructor;
 public class ProductFacade {
 
 	private final ProductService productService;
+	private final ProductLock productLock;
 
 	public ResponseDTO<UpdateProductResponseDTO> updateProduct(
 		Long memberId,
 		Long productId,
 		UpdateProductDTO updateProductDTO) {
-		return productService.updateProduct(memberId, productId, updateProductDTO);
+		return productLock.execute(productId,
+			() -> productService.updateProduct(memberId, productId, updateProductDTO));
 	}
 
 	public ResponseDTO<String> deleteProduct(Long memberId, Long productId) {
-		return productService.deleteProduct(memberId, productId);
+		return productLock.execute(productId, () -> productService.deleteProduct(memberId, productId));
 	}
 }

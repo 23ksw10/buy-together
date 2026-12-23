@@ -1,5 +1,7 @@
 package com.together.buytogether.product.service;
 
+import static com.together.buytogether.common.lock.LockNumberConstants.LOCKED_TX_TIMEOUT_SECONDS;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -91,7 +93,7 @@ public class ProductService {
 			.build());
 	}
 
-	@Transactional
+	@Transactional(timeout = LOCKED_TX_TIMEOUT_SECONDS)
 	public ResponseDTO<UpdateProductResponseDTO> updateProduct(
 		Long memberId,
 		Long productId,
@@ -118,7 +120,7 @@ public class ProductService {
 			.build());
 	}
 
-	@Transactional
+	@Transactional(timeout = LOCKED_TX_TIMEOUT_SECONDS)
 	public ResponseDTO<String> deleteProduct(Long memberId, Long productId) {
 		Product product = commonProductService.getProduct(productId);
 		product.checkOwner(memberId);
