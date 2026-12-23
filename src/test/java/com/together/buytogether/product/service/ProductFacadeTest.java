@@ -114,14 +114,17 @@ class ProductFacadeTest {
 		assertThat(savedProduct().getPrice()).isEqualTo(1000L);
 	}
 
-	// 첫 참여가 끝나자마자 판매자가 움직이므로, 나머지 참여와 겹친다
+	// 구매자를 먼저 모두 저장한 뒤 한꺼번에 참여시킨다. 첫 참여가 끝나면 판매자가 움직여 나머지 참여와 겹친다
 	private void whileBuyersJoin(Runnable sellerAction) {
-		ExecutorService buyers = Executors.newFixedThreadPool(BUYER_COUNT);
-		CompletableFuture<?>[] joins = new CompletableFuture[BUYER_COUNT];
+		List<Long> buyerIds = new ArrayList<>();
 		for (int i = 0; i < BUYER_COUNT; i++) {
-			Long buyerId = saveMember("buyer-" + i).getMemberId();
-			joins[i] = CompletableFuture.runAsync(() -> join(buyerId), buyers);
+			buyerIds.add(saveMember("buyer").getMemberId());
 		}
+
+		ExecutorService buyers = Executors.newFixedThreadPool(BUYER_COUNT);
+		CompletableFuture<?>[] joins = buyerIds.stream()
+			.map(buyerId -> CompletableFuture.runAsync(() -> join(buyerId), buyers))
+			.toArray(CompletableFuture[]::new);
 
 		CompletableFuture.anyOf(joins).join();
 		sellerAction.run();
@@ -133,7 +136,7 @@ class ProductFacadeTest {
 		try {
 			enrollFacade.joinBuying(buyerId, aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
 		} catch (CustomException ignored) {
-			// 삭제된 상품이라 거절된 참여는 정상이다. 그 밖의 예외는 allOf().join()에서 실패로 드러난다
+			// 삭제된 상품이거나 락을 제때 얻지 못해 거절된 참여는 무시한다. 그 밖의 예외는 allOf().join()에서 실패로 드러난다
 		}
 	}
 
