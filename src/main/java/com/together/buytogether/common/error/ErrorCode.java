@@ -28,6 +28,7 @@ public enum ErrorCode {
 	PRODUCT_CLOSED(CONFLICT, "이미 마감된 상품입니다"),
 	PRODUCT_SOLD_OUT(CONFLICT, "상품 재고가 모두 소진되었습니다"),
 	PRODUCT_QUANTITY_EXCEEDED(CONFLICT, "구매 한도가 초과 되었습니다"),
+	PRODUCT_MAX_QUANTITY_BELOW_SOLD(CONFLICT, "최대 판매량은 현재 판매량보다 작을 수 없습니다"),
 	ENROLL_ALREADY_DONE(CONFLICT, "이미 구매에 참여했습니다"),
 	INVALID_QUANTITY(CONFLICT, "구매량은 음수가 될 수 없습니다"),
 	ENROLL_MEMBER_NOT_BE_NEGATIVE(CONFLICT, "구매에 참여한 멤버는 음수가 될 수 없습니다"),
