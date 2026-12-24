@@ -35,13 +35,13 @@ import com.together.buytogether.product.domain.ProductRepository;
 import com.together.buytogether.product.domain.ProductStatus;
 
 @SpringBootTest
-class ProductFacadeTest {
+class ProductConcurrencyTest {
 
 	private static final int BUYER_COUNT = 30;
 	private static final int UPDATE_COUNT = 20;
 
 	@Autowired
-	ProductFacade productFacade;
+	ProductService productService;
 	@Autowired
 	EnrollFacade enrollFacade;
 	@Autowired
@@ -95,7 +95,7 @@ class ProductFacadeTest {
 	@Test
 	@DisplayName("참여가 몰리는 중에 삭제한 상품은 다시 판매 중이 되지 않는다")
 	void deleteDuringJoinsKeepsProductClosed() {
-		whileBuyersJoin(() -> productFacade.deleteProduct(sellerId, productId));
+		whileBuyersJoin(() -> productService.deleteProduct(sellerId, productId));
 
 		assertThat(savedProduct().getStatus()).isEqualTo(ProductStatus.CLOSED);
 		assertThat(savedProduct().getSoldQuantity()).isEqualTo(enrolledQuantity());
@@ -143,7 +143,7 @@ class ProductFacadeTest {
 	}
 
 	private void updatePrice(Long price) {
-		productFacade.updateProduct(sellerId, productId, aUpdateProductDTO().price(price).build());
+		productService.updateProduct(sellerId, productId, aUpdateProductDTO().price(price).build());
 	}
 
 	private Product savedProduct() {
@@ -157,7 +157,7 @@ class ProductFacadeTest {
 
 	private Member saveMember(String role) {
 		Member member = memberRepository.save(aMember()
-			.email("product-facade-" + role + "-" + UUID.randomUUID() + "@test.com")
+			.email("product-concurrency-" + role + "-" + UUID.randomUUID() + "@test.com")
 			.build());
 		memberIds.add(member.getMemberId());
 		return member;
