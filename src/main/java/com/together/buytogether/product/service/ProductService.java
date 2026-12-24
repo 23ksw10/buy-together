@@ -1,16 +1,14 @@
 package com.together.buytogether.product.service;
 
+import static com.together.buytogether.common.lock.LockNumberConstants.LOCKED_TX_TIMEOUT_SECONDS;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.together.buytogether.annotation.SingleFlightCacheEvict;
-import com.together.buytogether.cache.CacheKey;
-import com.together.buytogether.cache.event.RedisCacheEventPublisher;
 import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.error.ErrorCode;
 import com.together.buytogether.common.service.CommonMemberService;
@@ -36,19 +34,16 @@ public class ProductService {
 	private final CommonMemberService commonMemberService;
 	private final CommonProductService commonProductService;
 	private final ProductLikeRepository productLikeRepository;
-	private final RedisCacheEventPublisher redisCacheEventPublisher;
 
 	public ProductService(
 		ProductRepository productRepository,
 		CommonMemberService commonMemberService,
 		CommonProductService commonProductService,
-		ProductLikeRepository productLikeRepository,
-		RedisCacheEventPublisher redisCacheEventPublisher) {
+		ProductLikeRepository productLikeRepository) {
 		this.productRepository = productRepository;
 		this.commonMemberService = commonMemberService;
 		this.commonProductService = commonProductService;
 		this.productLikeRepository = productLikeRepository;
-		this.redisCacheEventPublisher = redisCacheEventPublisher;
 	}
 
 	@Transactional
@@ -98,8 +93,7 @@ public class ProductService {
 			.build());
 	}
 
-	@SingleFlightCacheEvict(cacheName = "SingleProduct", key = "#productId")
-	@Transactional
+	@Transactional(timeout = LOCKED_TX_TIMEOUT_SECONDS)
 	public ResponseDTO<UpdateProductResponseDTO> updateProduct(
 		Long memberId,
 		Long productId,
@@ -114,7 +108,6 @@ public class ProductService {
 			updateProductDTO.price(),
 			updateProductDTO.maxQuantity()
 		);
-		redisCacheEventPublisher.publishEvict(CacheKey.PRODUCTS, productId);
 		return ResponseDTO.successResult(UpdateProductResponseDTO.builder()
 			.productId(productId)
 			.memberName(product.getMember().getName())
@@ -127,13 +120,11 @@ public class ProductService {
 			.build());
 	}
 
-	@CacheEvict(cacheNames = {CacheKey.PRODUCTS}, key = "#productId")
-	@Transactional
+	@Transactional(timeout = LOCKED_TX_TIMEOUT_SECONDS)
 	public ResponseDTO<String> deleteProduct(Long memberId, Long productId) {
 		Product product = commonProductService.getProduct(productId);
 		product.checkOwner(memberId);
 		product.deleteProduct();
-		redisCacheEventPublisher.publishEvict(CacheKey.PRODUCTS, productId);
 		return ResponseDTO.successResult("성공적으로 상품을 삭제했습니다");
 	}
 

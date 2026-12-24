@@ -19,7 +19,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.service.CommonMemberService;
 import com.together.buytogether.common.service.CommonProductService;
-import com.together.buytogether.cache.event.RedisCacheEventPublisher;
 import com.together.buytogether.member.domain.Member;
 import com.together.buytogether.product.domain.Product;
 import com.together.buytogether.product.domain.ProductRepository;
@@ -39,8 +38,6 @@ public class ProductServiceTest {
 	private CommonMemberService commonMemberService;
 	@Mock
 	private CommonProductService commonProductService;
-	@Mock
-	private RedisCacheEventPublisher redisCacheEventPublisher;
 
 	@BeforeEach
 	void setUp() {

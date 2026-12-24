@@ -24,6 +24,7 @@ import com.together.buytogether.member.domain.SessionConst;
 import com.together.buytogether.product.dto.request.RegisterProductDTO;
 import com.together.buytogether.product.dto.request.UpdateProductDTO;
 import com.together.buytogether.product.dto.response.ProductResponseDTO;
+import com.together.buytogether.product.service.ProductFacade;
 import com.together.buytogether.product.service.ProductService;
 
 @DisplayName("Product Controller 테스트")
@@ -38,6 +39,8 @@ public class ProductControllerTest {
 	private ObjectMapper objectMapper;
 	@MockBean
 	private ProductService productService;
+	@MockBean
+	private ProductFacade productFacade;
 	private MockHttpSession mockSession;
 
 	@BeforeEach
@@ -76,7 +79,7 @@ public class ProductControllerTest {
 			.andExpect(status().is2xxSuccessful())
 			.andDo(log());
 
-		then(productService).should().updateProduct(memberId, productId, updateProductDTO);
+		then(productFacade).should().updateProduct(memberId, productId, updateProductDTO);
 	}
 
 	@Test
@@ -103,6 +106,6 @@ public class ProductControllerTest {
 			.andExpect(status().is2xxSuccessful())
 			.andDo(log());
 
-		then(productService).should().deleteProduct(memberId, productId);
+		then(productFacade).should().deleteProduct(memberId, productId);
 	}
 }
