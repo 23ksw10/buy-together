@@ -42,6 +42,28 @@ public class ProductDomainTest {
 
 	}
 
+	// 판매자가 확인한 뒤 구매가 먼저 커밋되면 올바른 수정 요청도 이 상태를 만난다
+	@Test
+	@DisplayName("상품 수정 - 최대 수량을 이미 팔린 수량보다 낮추면 예외가 발생하고 상품은 그대로다")
+	void throwExceptionWhenMaxQuantityIsLowerThanSoldQuantity() {
+		Product product = ProductFixture.aProduct()
+			.soldQuantity(51L)
+			.maxQuantity(100L)
+			.build();
+
+		assertThatThrownBy(() -> product.update("newTitle",
+			"newContent",
+			ProductStatus.OPEN,
+			LocalDateTime.now().plusDays(2),
+			2000L,
+			50L))
+			.isInstanceOf(CustomException.class)
+			.hasMessage("최대 판매량은 현재 판매량보다 작을 수 없습니다");
+
+		assertThat(product.getTitle()).isEqualTo("title");
+		assertThat(product.getMaxQuantity()).isEqualTo(100L);
+	}
+
 	@Test
 	@DisplayName("판매 수량이 최대 수량에 도달하면 SOLD_OUT 상태가 된다")
 	void markSoldOutWhenSoldQuantityReachesMaxQuantity() {
