@@ -8,28 +8,24 @@ import com.together.buytogether.common.utils.ResponseDTO;
 import com.together.buytogether.enroll.dto.request.JoinEnrollDTO;
 import com.together.buytogether.enroll.dto.response.JoinEnrollResponseDTO;
 import com.together.buytogether.enroll.dto.response.RecentEnrollInfoDto;
-import com.together.buytogether.product.service.ProductLock;
 
 @Service
 public class EnrollFacade {
 
 	private final EnrollService enrollService;
-	private final ProductLock productLock;
 
-	public EnrollFacade(EnrollService enrollService, ProductLock productLock) {
+	public EnrollFacade(EnrollService enrollService) {
 		this.enrollService = enrollService;
-		this.productLock = productLock;
 	}
 
 	public ResponseDTO<JoinEnrollResponseDTO> joinBuying(Long memberId, JoinEnrollDTO joinEnrollDTO) {
-		return productLock.execute(joinEnrollDTO.productId(),
-			() -> enrollService.joinBuying(memberId, joinEnrollDTO));
+		return enrollService.joinBuying(memberId, joinEnrollDTO);
 	}
 
 	public ResponseDTO<String> cancelBuying(Long memberId, Long enrollId) {
-		// 락 키는 실제로 수정될 상품에서 얻는다. 참여의 상품은 바뀌지 않으므로 락 밖에서 조회해도 안전하다.
+		// 잠글 상품을 트랜잭션 밖에서 먼저 조회해야 상품 잠금이 트랜잭션의 첫 읽기가 된다. 참여의 상품은 바뀌지 않는다.
 		Long productId = enrollService.getEnrolledProductId(enrollId);
-		return productLock.execute(productId, () -> enrollService.cancelBuying(memberId, enrollId));
+		return enrollService.cancelBuying(memberId, enrollId, productId);
 	}
 
 	public ResponseDTO<List<RecentEnrollInfoDto>> getRecentEnrolls(Long memberId) {

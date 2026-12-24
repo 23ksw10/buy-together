@@ -98,7 +98,7 @@ public class ProductService {
 		Long memberId,
 		Long productId,
 		UpdateProductDTO updateProductDTO) {
-		Product product = commonProductService.getProduct(productId);
+		Product product = productRepository.getByProductIdForUpdate(productId);
 		product.checkOwner(memberId);
 		product.update(
 			updateProductDTO.title(),
@@ -122,7 +122,7 @@ public class ProductService {
 
 	@Transactional(timeout = LOCKED_TX_TIMEOUT_SECONDS)
 	public ResponseDTO<String> deleteProduct(Long memberId, Long productId) {
-		Product product = commonProductService.getProduct(productId);
+		Product product = productRepository.getByProductIdForUpdate(productId);
 		product.checkOwner(memberId);
 		product.deleteProduct();
 		return ResponseDTO.successResult("성공적으로 상품을 삭제했습니다");

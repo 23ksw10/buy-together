@@ -22,7 +22,6 @@ import com.together.buytogether.product.dto.response.ProductLikeResponseDTO;
 import com.together.buytogether.product.dto.response.ProductResponseDTO;
 import com.together.buytogether.product.dto.response.RegisterProductResponseDTO;
 import com.together.buytogether.product.dto.response.UpdateProductResponseDTO;
-import com.together.buytogether.product.service.ProductFacade;
 import com.together.buytogether.product.service.ProductService;
 
 import jakarta.validation.Valid;
@@ -31,11 +30,9 @@ import jakarta.validation.Valid;
 @RequestMapping("/products")
 public class ProductController {
 	private final ProductService productService;
-	private final ProductFacade productFacade;
 
-	public ProductController(ProductService productService, ProductFacade productFacade) {
+	public ProductController(ProductService productService) {
 		this.productService = productService;
-		this.productFacade = productFacade;
 	}
 
 	@LoginRequired
@@ -62,7 +59,7 @@ public class ProductController {
 		@LoginUser Long memberId,
 		@PathVariable Long productId,
 		@RequestBody @Valid UpdateProductDTO updateProductDTO) {
-		return ResponseEntity.status(HttpStatus.OK).body(productFacade.updateProduct(memberId, productId, updateProductDTO));
+		return ResponseEntity.status(HttpStatus.OK).body(productService.updateProduct(memberId, productId, updateProductDTO));
 	}
 
 	@LoginRequired
@@ -70,7 +67,7 @@ public class ProductController {
 	public ResponseEntity<ResponseDTO<String>> deleteProduct(
 		@LoginUser Long memberId,
 		@PathVariable Long productId) {
-		return ResponseEntity.status(HttpStatus.OK).body(productFacade.deleteProduct(memberId, productId));
+		return ResponseEntity.status(HttpStatus.OK).body(productService.deleteProduct(memberId, productId));
 	}
 
 	@LoginRequired
