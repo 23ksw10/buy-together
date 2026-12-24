@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -108,7 +109,9 @@ class ProductFacadeTest {
 
 			assertThat(CompletableFuture.runAsync(() -> updatePrice(2000L)))
 				.failsWithin(Duration.ofSeconds(LOCKED_TX_TIMEOUT_SECONDS + 1))
-				.withThrowableOfType(ExecutionException.class);
+				.withThrowableOfType(ExecutionException.class)
+				// 낙관적 락은 커밋 때 보내는 UPDATE에서 행을 기다린다. 버전 충돌이 아니므로 재시도하지 않는다
+				.withCauseInstanceOf(QueryTimeoutException.class);
 		});
 
 		assertThat(savedProduct().getPrice()).isEqualTo(1000L);
@@ -136,7 +139,7 @@ class ProductFacadeTest {
 		try {
 			enrollFacade.joinBuying(buyerId, aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
 		} catch (CustomException ignored) {
-			// 삭제된 상품이거나 락을 제때 얻지 못해 거절된 참여는 무시한다. 그 밖의 예외는 allOf().join()에서 실패로 드러난다
+			// 삭제된 상품이거나 제한 시간 안에 재시도가 성공하지 못해 거절된 참여는 무시한다. 그 밖의 예외는 allOf().join()에서 실패로 드러난다
 		}
 	}
 
