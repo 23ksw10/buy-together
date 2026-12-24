@@ -1,6 +1,6 @@
 package com.together.buytogether.common.lock;
 
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 import java.util.function.Supplier;
 
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -12,8 +12,10 @@ import com.together.buytogether.common.error.ErrorCode;
 @Service
 public class OptimisticLockFacade {
 
-	public <T> T executeWithRetry(long timeoutMilliSecond, Supplier<T> action) {
-		long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMilliSecond);
+	static final Duration RETRY_TIME_LIMIT = Duration.ofSeconds(3);
+
+	public <T> T executeWithRetry(Supplier<T> action) {
+		long deadline = System.nanoTime() + RETRY_TIME_LIMIT.toNanos();
 		while (true) {
 			try {
 				return action.get();

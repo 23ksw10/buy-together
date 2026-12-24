@@ -1,7 +1,5 @@
 package com.together.buytogether.product.service;
 
-import static com.together.buytogether.common.lock.LockNumberConstants.LOCK_WAIT_MILLI_SECOND;
-
 import org.springframework.stereotype.Service;
 
 import com.together.buytogether.common.lock.OptimisticLockFacade;
@@ -22,12 +20,11 @@ public class ProductFacade {
 		Long memberId,
 		Long productId,
 		UpdateProductDTO updateProductDTO) {
-		return optimisticLockFacade.executeWithRetry(LOCK_WAIT_MILLI_SECOND,
+		return optimisticLockFacade.executeWithRetry(
 			() -> productService.updateProduct(memberId, productId, updateProductDTO));
 	}
 
 	public ResponseDTO<String> deleteProduct(Long memberId, Long productId) {
-		return optimisticLockFacade.executeWithRetry(LOCK_WAIT_MILLI_SECOND,
-			() -> productService.deleteProduct(memberId, productId));
+		return optimisticLockFacade.executeWithRetry(() -> productService.deleteProduct(memberId, productId));
 	}
 }

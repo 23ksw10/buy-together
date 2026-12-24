@@ -1,5 +1,6 @@
 package com.together.buytogether.common.lock;
 
+import static com.together.buytogether.common.lock.OptimisticLockFacade.RETRY_TIME_LIMIT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -21,7 +22,7 @@ class OptimisticLockFacadeTest {
 	@Test
 	@DisplayName("버전 충돌이 나면 다시 시도하고, 성공한 시도의 결과를 돌려준다")
 	void retriesOnVersionConflict() {
-		String result = optimisticLockFacade.executeWithRetry(1000, () -> {
+		String result = optimisticLockFacade.executeWithRetry(() -> {
 			if (attempts.incrementAndGet() < 3) {
 				throw new OptimisticLockingFailureException("version conflict");
 			}
@@ -36,7 +37,7 @@ class OptimisticLockFacadeTest {
 	@Test
 	@DisplayName("버전 충돌이 아닌 예외는 다시 시도하지 않고 그대로 전달한다")
 	void doesNotRetryOtherFailures() {
-		assertThatThrownBy(() -> optimisticLockFacade.executeWithRetry(1000, () -> {
+		assertThatThrownBy(() -> optimisticLockFacade.executeWithRetry(() -> {
 			attempts.incrementAndGet();
 			throw new CannotAcquireLockException("deadlock");
 		})).isInstanceOf(CannotAcquireLockException.class);
@@ -47,16 +48,15 @@ class OptimisticLockFacadeTest {
 	@Test
 	@DisplayName("제한 시간 안에 성공하지 못하면 일시적 처리 불가(503) 예외로 끝난다")
 	void failsWithServiceUnavailableWhenTimeoutRunsOut() {
-		long timeoutMilliSecond = 100;
 		long startedAt = System.currentTimeMillis();
 
-		assertThatThrownBy(() -> optimisticLockFacade.executeWithRetry(timeoutMilliSecond, () -> {
+		assertThatThrownBy(() -> optimisticLockFacade.executeWithRetry(() -> {
 			attempts.incrementAndGet();
 			throw new OptimisticLockingFailureException("version conflict");
 		})).isInstanceOfSatisfying(CustomException.class, e ->
 			assertThat(e.getErrorCode()).isEqualTo(ErrorCode.LOCK_ACQUISITION_FAILED));
 
 		assertThat(attempts.get()).isGreaterThan(1);
-		assertThat(System.currentTimeMillis() - startedAt).isGreaterThanOrEqualTo(timeoutMilliSecond);
+		assertThat(System.currentTimeMillis() - startedAt).isGreaterThanOrEqualTo(RETRY_TIME_LIMIT.toMillis());
 	}
 }

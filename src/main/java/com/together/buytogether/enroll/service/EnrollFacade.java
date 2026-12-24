@@ -1,7 +1,5 @@
 package com.together.buytogether.enroll.service;
 
-import static com.together.buytogether.common.lock.LockNumberConstants.*;
-
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -24,13 +22,11 @@ public class EnrollFacade {
 	}
 
 	public ResponseDTO<JoinEnrollResponseDTO> joinBuying(Long memberId, JoinEnrollDTO joinEnrollDTO) {
-		return optimisticLockFacade.executeWithRetry(LOCK_WAIT_MILLI_SECOND,
-			() -> enrollService.joinBuying(memberId, joinEnrollDTO));
+		return optimisticLockFacade.executeWithRetry(() -> enrollService.joinBuying(memberId, joinEnrollDTO));
 	}
 
 	public ResponseDTO<String> cancelBuying(Long memberId, Long enrollId) {
-		return optimisticLockFacade.executeWithRetry(LOCK_WAIT_MILLI_SECOND,
-			() -> enrollService.cancelBuying(memberId, enrollId));
+		return optimisticLockFacade.executeWithRetry(() -> enrollService.cancelBuying(memberId, enrollId));
 	}
 
 	public ResponseDTO<List<RecentEnrollInfoDto>> getRecentEnrolls(Long memberId) {
