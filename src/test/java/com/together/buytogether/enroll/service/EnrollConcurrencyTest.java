@@ -179,7 +179,7 @@ public class EnrollConcurrencyTest {
 		// 요청이 하나도 실행되지 않아도 불변식은 성립하므로, 참여와 취소가 실제로 경합했는지도 확인한다
 		assertTrue(joinSuccessCount.get() > 0);
 		assertTrue(cancelSuccessCount.get() > 0);
-		// 데드락이나 락 대기 초과는 CustomException이 아니므로 여기에 남는다
+		// CustomException으로 바뀌지 않은 예외는 여기에 남는다
 		assertTrue(unexpectedExceptions.isEmpty(), () -> "예상하지 못한 예외: " + unexpectedExceptions);
 		assertEquals(enrolledQuantity, savedProduct.getSoldQuantity());
 	}
