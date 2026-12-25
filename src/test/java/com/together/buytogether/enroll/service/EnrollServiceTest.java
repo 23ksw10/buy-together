@@ -22,12 +22,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.error.ErrorCode;
 import com.together.buytogether.common.service.CommonMemberService;
-import com.together.buytogether.common.service.CommonProductService;
 import com.together.buytogether.enroll.domain.Enroll;
 import com.together.buytogether.enroll.domain.EnrollRepository;
 import com.together.buytogether.enroll.dto.request.JoinEnrollDTO;
 import com.together.buytogether.member.domain.Member;
 import com.together.buytogether.product.domain.Product;
+import com.together.buytogether.product.domain.ProductRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class EnrollServiceTest {
@@ -39,7 +39,7 @@ public class EnrollServiceTest {
 	@Mock
 	private CommonMemberService commonMemberService;
 	@Mock
-	private CommonProductService commonProductService;
+	private ProductRepository productRepository;
 	@Mock
 	private EnrollRepository enrollRepository;
 	@InjectMocks
@@ -68,7 +68,7 @@ public class EnrollServiceTest {
 		existingEnroll.setCreatedAt(LocalDateTime.now());
 		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
 		given(commonMemberService.getMember(memberId)).willReturn(member);
-		given(commonProductService.getProduct(productId)).willReturn(joinProduct);
+		given(productRepository.getByProductId(productId)).willReturn(joinProduct);
 		given(enrollRepository.findByMemberIdAndProductId(memberId, productId)).willReturn(Optional.empty());
 		given(enrollRepository.save(any(Enroll.class))).willReturn(existingEnroll);
 
@@ -85,7 +85,7 @@ public class EnrollServiceTest {
 			.product(product)
 			.build();
 		given(commonMemberService.getMember(memberId)).willReturn(member);
-		given(commonProductService.getProduct(productId)).willReturn(product);
+		given(productRepository.getByProductId(productId)).willReturn(product);
 		given(enrollRepository.findByMemberIdAndProductId(memberId, productId)).willReturn(Optional.of(existingEnroll));
 		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
 
@@ -99,7 +99,7 @@ public class EnrollServiceTest {
 	@DisplayName("사전 조회를 통과했더라도 DB 유니크 제약에 걸리면 이미 참여한 것으로 응답한다")
 	void duplicateEnrollRejectedByDatabaseJoinBuyingFail() {
 		given(commonMemberService.getMember(memberId)).willReturn(member);
-		given(commonProductService.getProduct(productId)).willReturn(product);
+		given(productRepository.getByProductId(productId)).willReturn(product);
 		given(enrollRepository.findByMemberIdAndProductId(memberId, productId)).willReturn(Optional.empty());
 		given(enrollRepository.save(any(Enroll.class))).willThrow(DataIntegrityViolationException.class);
 		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
