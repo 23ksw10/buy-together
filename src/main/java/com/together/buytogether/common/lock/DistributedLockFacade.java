@@ -11,7 +11,9 @@ import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.error.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DistributedLockFacade {
@@ -25,7 +27,7 @@ public class DistributedLockFacade {
 		try {
 			return action.get();
 		} finally {
-			lock.unlock();
+			unlockQuietly(lock);
 		}
 	}
 
@@ -35,6 +37,14 @@ public class DistributedLockFacade {
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			throw new RuntimeException("Lock interrupted", e);
+		}
+	}
+
+	private void unlockQuietly(RLock lock) {
+		try {
+			lock.unlock();
+		} catch (RuntimeException e) {
+			log.warn("락 해제 실패. lockName={}", lock.getName(), e);
 		}
 	}
 }

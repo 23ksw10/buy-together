@@ -32,6 +32,8 @@ class DistributedLockFacadeTest {
 
 	@Autowired
 	DistributedLockFacade distributedLockFacade;
+	@Autowired
+	RedissonClient applicationRedissonClient;
 
 	@Value("${spring.redis.host}")
 	String redisHost;
@@ -100,5 +102,18 @@ class DistributedLockFacadeTest {
 		}
 
 		assertThat(maxInFlight.get()).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("작업 중에 락이 사라져 해제에 실패해도 작업의 결과를 돌려준다")
+	void returnsResultWhenLockIsLost() {
+		String lockName = "lock-test-" + UUID.randomUUID();
+
+		String result = distributedLockFacade.executeWithLock(lockName, 1000, () -> {
+			applicationRedissonClient.getLock(lockName).forceUnlock();
+			return "done";
+		});
+
+		assertThat(result).isEqualTo("done");
 	}
 }

@@ -2,6 +2,7 @@ package com.together.buytogether.product.domain;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Comment;
 import org.springframework.util.Assert;
 
@@ -25,6 +26,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -76,6 +78,12 @@ public class Product {
 	@Column(name = "max_quantity", nullable = false)
 	@Comment("최대 판매 수량")
 	private Long maxQuantity;
+
+	@Version
+	@ColumnDefault("0")
+	@Column(name = "version", nullable = false)
+	@Comment("낙관적 락 버전")
+	private Long version;
 
 	@Builder
 	public Product(
