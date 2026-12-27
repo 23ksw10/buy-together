@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.together.buytogether.common.error.CustomException;
-import com.together.buytogether.enroll.service.EnrollFacade;
+import com.together.buytogether.enroll.service.EnrollService;
 import com.together.buytogether.member.domain.Member;
 import com.together.buytogether.member.domain.MemberRepository;
 import com.together.buytogether.product.domain.Product;
@@ -43,7 +43,7 @@ class ProductConcurrencyTest {
 	@Autowired
 	ProductService productService;
 	@Autowired
-	EnrollFacade enrollFacade;
+	EnrollService enrollService;
 	@Autowired
 	MemberRepository memberRepository;
 	@Autowired
@@ -136,7 +136,7 @@ class ProductConcurrencyTest {
 
 	private void join(Long buyerId) {
 		try {
-			enrollFacade.joinBuying(buyerId, aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
+			enrollService.joinBuying(buyerId, aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
 		} catch (CustomException ignored) {
 			// 삭제된 상품이라 거절된 참여는 무시한다. 락 대기 초과를 포함한 그 밖의 예외는 allOf().join()에서 실패로 드러난다
 		}

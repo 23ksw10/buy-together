@@ -41,7 +41,7 @@ import com.together.buytogether.product.domain.ProductStatus;
 class EnrollConditionalUpdateTest {
 
 	@Autowired
-	EnrollFacade enrollFacade;
+	EnrollService enrollService;
 	@Autowired
 	EnrollRepository enrollRepository;
 	@Autowired
@@ -88,7 +88,7 @@ class EnrollConditionalUpdateTest {
 		Throwable thrown;
 		try (ProductRowHolder ignored = holdProductRowLock(productId)) {
 			startedAt = System.currentTimeMillis();
-			thrown = catchThrowable(() -> enrollFacade.joinBuying(waitingBuyer.getMemberId(), request));
+			thrown = catchThrowable(() -> enrollService.joinBuying(waitingBuyer.getMemberId(), request));
 		}
 		long elapsedMillis = System.currentTimeMillis() - startedAt;
 
@@ -97,7 +97,7 @@ class EnrollConditionalUpdateTest {
 		assertThat(elapsedMillis).isBetween(LOCK_WAIT_SECONDS * 1000L, LOCKED_TX_TIMEOUT_SECONDS * 1000L);
 		assertThat(enrollRepository.findByMemberIdAndProductId(waitingBuyer.getMemberId(), productId)).isEmpty();
 
-		enrollFacade.joinBuying(nextBuyer.getMemberId(), request);
+		enrollService.joinBuying(nextBuyer.getMemberId(), request);
 
 		assertThat(productRepository.getByProductId(productId).getSoldQuantity()).isEqualTo(1L);
 	}
@@ -112,7 +112,7 @@ class EnrollConditionalUpdateTest {
 
 		// 참여는 커밋 전의 재고(0개 판매)를 읽어 사전 검사를 통과하고, 조건부 UPDATE에서 기다린다
 		List<String> outcomes = outcomesWhileRowHeld(holdAllButOneStock(productId),
-			() -> enrollFacade.joinBuying(buyer.getMemberId(), request));
+			() -> enrollService.joinBuying(buyer.getMemberId(), request));
 
 		// UPDATE는 기다린 뒤 커밋된 최신 행으로 조건을 다시 보므로, 읽은 값이 낡았어도 초과 판매하지 않는다.
 		// 상태는 판매 중 그대로라, 상태 조건이 아니라 재고 조건이 막았다
@@ -130,7 +130,7 @@ class EnrollConditionalUpdateTest {
 		Member buyer = saveMember("buyer");
 		Long productId = saveProduct(seller, 0L);
 		JoinEnrollDTO request = aJoinEnrollDTOFixture().productId(productId).quantity(1L).build();
-		Callable<?> join = () -> enrollFacade.joinBuying(buyer.getMemberId(), request);
+		Callable<?> join = () -> enrollService.joinBuying(buyer.getMemberId(), request);
 
 		// 두 참여 모두 중복 사전 조회를 통과한 뒤 상품 UPDATE에서 기다린다
 		List<String> outcomes = outcomesWhileRowHeld(holdProductRowLock(productId), join, join);
@@ -150,7 +150,7 @@ class EnrollConditionalUpdateTest {
 		Long productId = saveProduct(seller, 1L);
 		Long enrollId = enrollRepository.save(
 			new Enroll(buyer, productRepository.getByProductId(productId), 1L)).getEnrollId();
-		Callable<?> cancel = () -> enrollFacade.cancelBuying(buyer.getMemberId(), enrollId);
+		Callable<?> cancel = () -> enrollService.cancelBuying(buyer.getMemberId(), enrollId);
 
 		// 두 취소 모두 같은 참여를 읽은 뒤 상품 UPDATE에서 기다린다
 		List<String> outcomes = outcomesWhileRowHeld(holdProductRowLock(productId), cancel, cancel);

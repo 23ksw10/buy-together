@@ -34,7 +34,7 @@ class EnrollTransactionTimeoutTest {
 	@SpyBean
 	CommonMemberService commonMemberService;
 	@Autowired
-	EnrollFacade enrollFacade;
+	EnrollService enrollService;
 	@Autowired
 	MemberRepository memberRepository;
 	@Autowired
@@ -74,10 +74,10 @@ class EnrollTransactionTimeoutTest {
 		// timeout이 나면 HikariCP가 커넥션을 폐기해 롤백 실패 예외가 원래 예외를 가리므로,
 		// 예외 종류 대신 빨리 끝났는지와 데이터가 반영되지 않았는지를 검증한다
 		long startedAt = System.currentTimeMillis();
-		assertThatException().isThrownBy(() -> enrollFacade.joinBuying(slowMember.getMemberId(), request));
+		assertThatException().isThrownBy(() -> enrollService.joinBuying(slowMember.getMemberId(), request));
 		assertThat(System.currentTimeMillis() - startedAt).isLessThan(sleepSeconds * 1000);
 
-		enrollFacade.joinBuying(nextMember.getMemberId(), request);
+		enrollService.joinBuying(nextMember.getMemberId(), request);
 
 		assertThat(productRepository.getByProductId(productId).getSoldQuantity()).isEqualTo(1L);
 	}

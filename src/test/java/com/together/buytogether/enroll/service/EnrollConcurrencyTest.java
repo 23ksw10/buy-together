@@ -47,8 +47,6 @@ public class EnrollConcurrencyTest {
 	@Autowired
 	CommonMemberService commonMemberService;
 	@Autowired
-	EnrollFacade enrollFacade;
-	@Autowired
 	JdbcTemplate jdbcTemplate;
 
 	private final Queue<Long> createdMemberIds = new ConcurrentLinkedQueue<>();
@@ -87,7 +85,7 @@ public class EnrollConcurrencyTest {
 		for (Member savedMember : members) {
 			executorService.execute(() -> {
 				try {
-					enrollFacade.joinBuying(savedMember.getMemberId(),
+					enrollService.joinBuying(savedMember.getMemberId(),
 						aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
 				} catch (CustomException e) {
 					e.printStackTrace();
@@ -121,7 +119,7 @@ public class EnrollConcurrencyTest {
 				try {
 					Enroll savedEnroll = enrollRepository.save(new Enroll(savedMember, product, 1L));
 					createdEnrollIds.add(savedEnroll.getEnrollId());
-					enrollFacade.cancelBuying(savedMember.getMemberId(), savedEnroll.getEnrollId());
+					enrollService.cancelBuying(savedMember.getMemberId(), savedEnroll.getEnrollId());
 				} catch (CustomException e) {
 					e.printStackTrace();
 				} finally {
@@ -163,10 +161,10 @@ public class EnrollConcurrencyTest {
 			Long enrollId = enrollRepository.save(new Enroll(canceler, product, 1L)).getEnrollId();
 			createdEnrollIds.add(enrollId);
 			submitAfterStart(executorService, startLatch, doneLatch, joinSuccessCount, unexpectedExceptions, () ->
-				enrollFacade.joinBuying(joiner.getMemberId(),
+				enrollService.joinBuying(joiner.getMemberId(),
 					aJoinEnrollDTOFixture().productId(productId).quantity(1L).build()));
 			submitAfterStart(executorService, startLatch, doneLatch, cancelSuccessCount, unexpectedExceptions, () ->
-				enrollFacade.cancelBuying(canceler.getMemberId(), enrollId));
+				enrollService.cancelBuying(canceler.getMemberId(), enrollId));
 		}
 		startLatch.countDown();
 		doneLatch.await();

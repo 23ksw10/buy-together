@@ -22,7 +22,7 @@ import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.error.ErrorCode;
 import com.together.buytogether.common.utils.ResponseDTO;
 import com.together.buytogether.enroll.dto.request.JoinEnrollDTO;
-import com.together.buytogether.enroll.service.EnrollFacade;
+import com.together.buytogether.enroll.service.EnrollService;
 import com.together.buytogether.member.domain.SessionConst;
 
 @DisplayName("Enroll Controller 테스트")
@@ -30,7 +30,7 @@ import com.together.buytogether.member.domain.SessionConst;
 public class EnrollControllerTest {
 
 	@MockBean
-	private EnrollFacade enrollFacade;
+	private EnrollService enrollService;
 	@Autowired
 	private MockMvc mockMvc;
 	@Autowired
@@ -62,7 +62,7 @@ public class EnrollControllerTest {
 	@DisplayName("요청이 몰려 락을 얻지 못하면 503과 재시도 안내 메시지로 응답한다")
 	void joinBuyingReturns503WhenLockAcquisitionFails() throws Exception {
 		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
-		given(enrollFacade.joinBuying(any(Long.class), any(JoinEnrollDTO.class)))
+		given(enrollService.joinBuying(any(Long.class), any(JoinEnrollDTO.class)))
 			.willThrow(new CustomException(ErrorCode.LOCK_ACQUISITION_FAILED));
 
 		mockMvc.perform(post("/enrolls")
@@ -78,7 +78,7 @@ public class EnrollControllerTest {
 	@DisplayName("DB 락 대기가 상한을 넘으면 락 획득 실패와 같은 503과 재시도 안내 메시지로 응답한다")
 	void joinBuyingReturns503WhenDatabaseLockWaitTimesOut() throws Exception {
 		JoinEnrollDTO joinEnrollDTO = aJoinEnrollDTOFixture().build();
-		given(enrollFacade.joinBuying(any(Long.class), any(JoinEnrollDTO.class)))
+		given(enrollService.joinBuying(any(Long.class), any(JoinEnrollDTO.class)))
 			.willThrow(new PessimisticLockingFailureException("Lock wait timeout exceeded"));
 
 		mockMvc.perform(post("/enrolls")
@@ -106,7 +106,7 @@ public class EnrollControllerTest {
 	@DisplayName("구매를 취소할 수 있다")
 	void cancelBuying() throws Exception {
 		Long enrollId = 1L;
-		given(enrollFacade.cancelBuying(any(Long.class), any(Long.class))).willReturn(
+		given(enrollService.cancelBuying(any(Long.class), any(Long.class))).willReturn(
 			ResponseDTO.successResult("구매가 취소되셨습니다"));
 		mockMvc.perform(delete("/enrolls/{enrollId}", enrollId)
 				.session(mockSession))
