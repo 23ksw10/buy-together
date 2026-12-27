@@ -161,7 +161,9 @@ public class Product {
 		Assert.notNull(price, "가격은 필수입니다");
 		Assert.notNull(maxQuantity, "최대 판매량은 필수입니다");
 		Assert.isTrue(price >= 0, "가격은 0이상이어야 합니다");
-		Assert.isTrue(maxQuantity >= soldQuantity, "최대 판매량은 현재 판매량보다 작을 수 없습니다");
+		if (maxQuantity < soldQuantity) {
+			throw new CustomException(ErrorCode.PRODUCT_MAX_QUANTITY_BELOW_SOLD);
+		}
 	}
 
 	private void validateStatusWhenUpdate() {
