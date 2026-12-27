@@ -11,7 +11,7 @@ import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.error.ErrorCode;
 
 public interface EnrollRepository extends JpaRepository<Enroll, Long>, CustomizeEnrollRepository {
-	@Query("SELECT e FROM Enroll e JOIN FETCH e.member m JOIN FETCH e.product p WHERE e.enrollId =:enrollId")
+	@Query("SELECT e FROM Enroll e WHERE e.enrollId = :enrollId")
 	Optional<Enroll> findByEnrollId(@Param("enrollId") Long enrollId);
 
 	@Query("SELECT e FROM Enroll e JOIN FETCH e.member m JOIN FETCH e.product p WHERE m.memberId = :memberId AND p.productId = :productId")
