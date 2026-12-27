@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.together.buytogether.common.error.CustomException;
 import com.together.buytogether.common.service.CommonMemberService;
-import com.together.buytogether.common.service.CommonProductService;
 import com.together.buytogether.member.domain.Member;
 import com.together.buytogether.product.domain.Product;
 import com.together.buytogether.product.domain.ProductRepository;
@@ -36,8 +35,6 @@ public class ProductServiceTest {
 	private ProductRepository productRepository;
 	@Mock
 	private CommonMemberService commonMemberService;
-	@Mock
-	private CommonProductService commonProductService;
 
 	@BeforeEach
 	void setUp() {
@@ -87,13 +84,12 @@ public class ProductServiceTest {
 		member.setId(1L);
 		UpdateProductDTO updateProductDTO = aUpdateProductDTO().title("newTitle").build();
 		Product product = aProduct().setMemberId(memberId).build();
-		given(commonProductService.getProduct(productId)).willReturn(product);
+		given(productRepository.getByProductIdForUpdate(productId)).willReturn(product);
 
 		//when
 		productService.updateProduct(memberId, productId, updateProductDTO);
 
 		//then
-		then(commonProductService).should().getProduct(productId);
 		assertEquals("newTitle", product.getTitle());
 		assertEquals(product.getStatus(), ProductStatus.OPEN);
 
@@ -106,13 +102,12 @@ public class ProductServiceTest {
 		Member member = aMember().build();
 		member.setId(memberId);
 		Product product = aProduct().setMemberId(memberId).build();
-		given(commonProductService.getProduct(productId)).willReturn(product);
+		given(productRepository.getByProductIdForUpdate(productId)).willReturn(product);
 
 		//when
 		productService.deleteProduct(memberId, productId);
 
 		//then
-		then(commonProductService.getProduct(productId));
 		assertEquals(product.getStatus(), ProductStatus.CLOSED);
 	}
 
@@ -124,14 +119,13 @@ public class ProductServiceTest {
 		member.setId(memberId);
 		Product product = aProduct().build();
 		Long wrongMemberId = 99L;
-		given(commonProductService.getProduct(productId)).willReturn(product);
+		given(productRepository.getByProductIdForUpdate(productId)).willReturn(product);
 
 		//when
 		assertThrows(CustomException.class, () -> productService.deleteProduct(wrongMemberId, productId));
 
 		//then
-		then(commonProductService).should().getProduct(productId);
-		then(productRepository).shouldHaveNoMoreInteractions();
+		assertEquals(ProductStatus.OPEN, product.getStatus());
 	}
 
 }

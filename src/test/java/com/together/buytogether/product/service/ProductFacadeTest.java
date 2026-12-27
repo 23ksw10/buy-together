@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -101,14 +102,15 @@ class ProductFacadeTest {
 	}
 
 	@Test
-	@DisplayName("다른 트랜잭션이 상품 행을 놓지 않으면 수정은 트랜잭션 시간 상한에서 실패한다")
+	@DisplayName("다른 트랜잭션이 상품 행을 놓지 않으면 수정은 트랜잭션 시간 상한 전에 락 획득 실패로 끝난다")
 	void updateGivesUpWhenProductRowStaysLocked() {
 		transactionTemplate.executeWithoutResult(status -> {
 			jdbcTemplate.queryForList("SELECT product_id FROM product WHERE product_id = ? FOR UPDATE", productId);
 
 			assertThat(CompletableFuture.runAsync(() -> updatePrice(2000L)))
-				.failsWithin(Duration.ofSeconds(LOCKED_TX_TIMEOUT_SECONDS + 1))
-				.withThrowableOfType(ExecutionException.class);
+				.failsWithin(Duration.ofSeconds(LOCKED_TX_TIMEOUT_SECONDS))
+				.withThrowableOfType(ExecutionException.class)
+				.withCauseInstanceOf(PessimisticLockingFailureException.class);
 		});
 
 		assertThat(savedProduct().getPrice()).isEqualTo(1000L);
@@ -136,7 +138,7 @@ class ProductFacadeTest {
 		try {
 			enrollFacade.joinBuying(buyerId, aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
 		} catch (CustomException ignored) {
-			// 삭제된 상품이거나 락을 제때 얻지 못해 거절된 참여는 무시한다. 그 밖의 예외는 allOf().join()에서 실패로 드러난다
+			// 삭제된 상품이라 거절된 참여는 무시한다. 락 대기 초과를 포함한 그 밖의 예외는 allOf().join()에서 실패로 드러난다
 		}
 	}
 
