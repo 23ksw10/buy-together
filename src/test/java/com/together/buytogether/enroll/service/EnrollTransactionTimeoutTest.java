@@ -1,6 +1,6 @@
 package com.together.buytogether.enroll.service;
 
-import static com.together.buytogether.common.lock.LockNumberConstants.LOCK_WAIT_MILLI_SECOND;
+import static com.together.buytogether.common.lock.LockNumberConstants.LOCKED_TX_TIMEOUT_SECONDS;
 import static com.together.buytogether.enroll.domain.JoinEnrollDTOFixture.*;
 import static com.together.buytogether.member.domain.MemberFixture.*;
 import static com.together.buytogether.product.domain.ProductFixture.*;
@@ -34,7 +34,7 @@ class EnrollTransactionTimeoutTest {
 	@SpyBean
 	CommonMemberService commonMemberService;
 	@Autowired
-	EnrollFacade enrollFacade;
+	EnrollService enrollService;
 	@Autowired
 	MemberRepository memberRepository;
 	@Autowired
@@ -55,7 +55,7 @@ class EnrollTransactionTimeoutTest {
 	}
 
 	@Test
-	@DisplayName("참여 트랜잭션이 락 대기 시간을 넘기면 롤백되고, 같은 상품의 다음 참여는 정상 처리된다")
+	@DisplayName("참여 트랜잭션이 timeout을 넘기면 롤백되고, 같은 상품의 다음 참여는 정상 처리된다")
 	void joinTransactionTimesOutAndRollsBack() {
 		String emailPrefix = "tx-timeout-" + UUID.randomUUID();
 		Member seller = saveMember(emailPrefix + "-seller");
@@ -64,8 +64,8 @@ class EnrollTransactionTimeoutTest {
 		productId = productRepository.save(aProduct().member(seller).build()).getProductId();
 		JoinEnrollDTO request = aJoinEnrollDTOFixture().productId(productId).quantity(1L).build();
 
-		// 느린 회원의 참여에서만, 트랜잭션 안에서 락 대기 시간보다 오래 걸리는 쿼리를 실행한다
-		long sleepSeconds = LOCK_WAIT_MILLI_SECOND / 1000 + 1;
+		// 느린 회원의 참여에서만, 트랜잭션 안에서 트랜잭션 timeout보다 오래 걸리는 쿼리를 실행한다
+		long sleepSeconds = LOCKED_TX_TIMEOUT_SECONDS + 1;
 		doAnswer(invocation -> {
 			entityManager.createNativeQuery("SELECT SLEEP(?1)").setParameter(1, sleepSeconds).getSingleResult();
 			return invocation.callRealMethod();
@@ -74,10 +74,10 @@ class EnrollTransactionTimeoutTest {
 		// timeout이 나면 HikariCP가 커넥션을 폐기해 롤백 실패 예외가 원래 예외를 가리므로,
 		// 예외 종류 대신 빨리 끝났는지와 데이터가 반영되지 않았는지를 검증한다
 		long startedAt = System.currentTimeMillis();
-		assertThatException().isThrownBy(() -> enrollFacade.joinBuying(slowMember.getMemberId(), request));
+		assertThatException().isThrownBy(() -> enrollService.joinBuying(slowMember.getMemberId(), request));
 		assertThat(System.currentTimeMillis() - startedAt).isLessThan(sleepSeconds * 1000);
 
-		enrollFacade.joinBuying(nextMember.getMemberId(), request);
+		enrollService.joinBuying(nextMember.getMemberId(), request);
 
 		assertThat(productRepository.getByProductId(productId).getSoldQuantity()).isEqualTo(1L);
 	}

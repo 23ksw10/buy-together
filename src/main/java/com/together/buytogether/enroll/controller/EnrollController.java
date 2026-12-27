@@ -19,17 +19,17 @@ import com.together.buytogether.common.utils.ResponseDTO;
 import com.together.buytogether.enroll.dto.request.JoinEnrollDTO;
 import com.together.buytogether.enroll.dto.response.JoinEnrollResponseDTO;
 import com.together.buytogether.enroll.dto.response.RecentEnrollInfoDto;
-import com.together.buytogether.enroll.service.EnrollFacade;
+import com.together.buytogether.enroll.service.EnrollService;
 
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/enrolls")
 public class EnrollController {
-	private final EnrollFacade enrollFacade;
+	private final EnrollService enrollService;
 
-	public EnrollController(EnrollFacade enrollFacade) {
-		this.enrollFacade = enrollFacade;
+	public EnrollController(EnrollService enrollService) {
+		this.enrollService = enrollService;
 	}
 
 	@DeleteMapping("/{enrollId}")
@@ -38,7 +38,7 @@ public class EnrollController {
 		@LoginUser Long memberId,
 		@PathVariable Long enrollId) {
 		return ResponseEntity.status(HttpStatus.OK)
-			.body(enrollFacade.cancelBuying(memberId, enrollId));
+			.body(enrollService.cancelBuying(memberId, enrollId));
 	}
 
 	@PostMapping()
@@ -47,12 +47,12 @@ public class EnrollController {
 	public ResponseEntity<ResponseDTO<JoinEnrollResponseDTO>> join(
 		@LoginUser Long memberId,
 		@RequestBody @Valid JoinEnrollDTO joinEnrollDTO) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(enrollFacade.joinBuying(memberId, joinEnrollDTO));
+		return ResponseEntity.status(HttpStatus.CREATED).body(enrollService.joinBuying(memberId, joinEnrollDTO));
 	}
 
 	@GetMapping()
 	@LoginRequired
 	public ResponseEntity<ResponseDTO<List<RecentEnrollInfoDto>>> getRecentEnrolls(@LoginUser Long memberId) {
-		return ResponseEntity.status(HttpStatus.OK).body(enrollFacade.getRecentEnrolls(memberId));
+		return ResponseEntity.status(HttpStatus.OK).body(enrollService.getRecentEnrolls(memberId));
 	}
 }

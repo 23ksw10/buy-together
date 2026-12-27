@@ -47,8 +47,6 @@ public class EnrollConcurrencyTest {
 	@Autowired
 	CommonMemberService commonMemberService;
 	@Autowired
-	EnrollFacade enrollFacade;
-	@Autowired
 	JdbcTemplate jdbcTemplate;
 
 	private final Queue<Long> createdMemberIds = new ConcurrentLinkedQueue<>();
@@ -87,7 +85,7 @@ public class EnrollConcurrencyTest {
 		for (Member savedMember : members) {
 			executorService.execute(() -> {
 				try {
-					enrollFacade.joinBuying(savedMember.getMemberId(),
+					enrollService.joinBuying(savedMember.getMemberId(),
 						aJoinEnrollDTOFixture().productId(productId).quantity(1L).build());
 				} catch (CustomException e) {
 					e.printStackTrace();
@@ -121,7 +119,7 @@ public class EnrollConcurrencyTest {
 				try {
 					Enroll savedEnroll = enrollRepository.save(new Enroll(savedMember, product, 1L));
 					createdEnrollIds.add(savedEnroll.getEnrollId());
-					enrollFacade.cancelBuying(savedMember.getMemberId(), savedEnroll.getEnrollId());
+					enrollService.cancelBuying(savedMember.getMemberId(), savedEnroll.getEnrollId());
 				} catch (CustomException e) {
 					e.printStackTrace();
 				} finally {
@@ -146,6 +144,7 @@ public class EnrollConcurrencyTest {
 		CountDownLatch doneLatch = new CountDownLatch(pairCount * 2);
 		AtomicInteger joinSuccessCount = new AtomicInteger();
 		AtomicInteger cancelSuccessCount = new AtomicInteger();
+		Queue<Exception> unexpectedExceptions = new ConcurrentLinkedQueue<>();
 
 		Member seller = saveMember("mixed-seller", 0);
 		Product product = saveProduct(aProduct().member(seller)
@@ -161,11 +160,11 @@ public class EnrollConcurrencyTest {
 			Member canceler = cancelers.get(i);
 			Long enrollId = enrollRepository.save(new Enroll(canceler, product, 1L)).getEnrollId();
 			createdEnrollIds.add(enrollId);
-			submitAfterStart(executorService, startLatch, doneLatch, joinSuccessCount, () ->
-				enrollFacade.joinBuying(joiner.getMemberId(),
+			submitAfterStart(executorService, startLatch, doneLatch, joinSuccessCount, unexpectedExceptions, () ->
+				enrollService.joinBuying(joiner.getMemberId(),
 					aJoinEnrollDTOFixture().productId(productId).quantity(1L).build()));
-			submitAfterStart(executorService, startLatch, doneLatch, cancelSuccessCount, () ->
-				enrollFacade.cancelBuying(canceler.getMemberId(), enrollId));
+			submitAfterStart(executorService, startLatch, doneLatch, cancelSuccessCount, unexpectedExceptions, () ->
+				enrollService.cancelBuying(canceler.getMemberId(), enrollId));
 		}
 		startLatch.countDown();
 		doneLatch.await();
@@ -178,18 +177,22 @@ public class EnrollConcurrencyTest {
 		// 요청이 하나도 실행되지 않아도 불변식은 성립하므로, 참여와 취소가 실제로 경합했는지도 확인한다
 		assertTrue(joinSuccessCount.get() > 0);
 		assertTrue(cancelSuccessCount.get() > 0);
+		// 데드락이나 락 대기 초과는 CustomException이 아니므로 여기에 남는다
+		assertTrue(unexpectedExceptions.isEmpty(), () -> "예상하지 못한 예외: " + unexpectedExceptions);
 		assertEquals(enrolledQuantity, savedProduct.getSoldQuantity());
 	}
 
-	// 개별 요청의 성공/실패와 무관하게 불변식만 검증하므로 예외는 무시하고 성공 횟수만 센다
+	// 업무 예외(CustomException)는 정상 응답의 하나라 무시하고, 그 밖의 예외는 모아서 검증한다
 	private void submitAfterStart(ExecutorService executorService, CountDownLatch startLatch,
-		CountDownLatch doneLatch, AtomicInteger successCount, Runnable task) {
+		CountDownLatch doneLatch, AtomicInteger successCount, Queue<Exception> unexpectedExceptions, Runnable task) {
 		executorService.execute(() -> {
 			try {
 				startLatch.await();
 				task.run();
 				successCount.incrementAndGet();
-			} catch (Exception ignored) {
+			} catch (CustomException ignored) {
+			} catch (Exception e) {
+				unexpectedExceptions.add(e);
 			} finally {
 				doneLatch.countDown();
 			}
